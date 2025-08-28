@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Session: {{ session.name }}</h2>
+<form method="POST">
+  <label>Criteria:</label>
+  <input type="text" name="criteria" value="{{ session.criteria }}">
+  <button type="submit">Update Criteria</button>
+</form>
+<h3>Documents</h3>
+<ul class="mb-4">
+  {% for doc in documents %}
+    <li>
+      {{ doc.filename }} - Score: {{ doc.score if doc.score is not none else 'Not scored' }}
+      <form method="POST" action="{{ url_for('views.delete_document', session_id=session.id, doc_id=doc.id) }}" style="display:inline;">
+        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+      </form>
+    </li>
+  {% endfor %}
+</ul>
+<form method="POST" action="{{ url_for('views.upload_documents', session_id=session.id) }}" enctype="multipart/form-data" class="mb-4">
+  <input type="file" name="documents" multiple>
+  <button type="submit">Upload Documents</button>
+</form>
+<form method="POST" action="{{ url_for('views.score_documents', session_id=session.id) }}">
+  <button type="submit" class="btn btn-primary">Score Documents</button>
+</form>
+{% endblock %}
