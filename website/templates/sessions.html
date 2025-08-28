@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Your Sessions</h2>
+<ul>
+  {% for session in sessions %}
+    <li>
+      <a href="{{ url_for('views.session_detail', session_id=session.id) }}">{{ session.name }}</a>
+      (Criteria: {{ session.criteria }})
+    </li>
+  {% endfor %}
+</ul>
+<form method="POST">
+  <input type="text" name="name" placeholder="Session Name" required>
+  <input type="text" name="criteria" placeholder="Criteria">
+  <button type="submit">Create Session</button>
+</form>
+{% endblock %}
