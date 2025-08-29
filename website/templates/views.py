@@ -63,13 +63,14 @@ import google.generativeai as genai
 import numpy as np
 
 # Set your Google API key (keep it secret in production)
-genai.configure(api_key="AIzaSyCgat2Pnuojqf0PP2PylQNxB_GH-mG0w3Q")
+genai.configure(api_key="AIzaSyBBUzDFV_TXVYz2Jh6Qkqw7x44f4ZMHCV4")
 
 
 
 
 # Use a hardcoded prompt for scoring
-HARDCODED_PROMPT = "machine learning tutorial"
+HARDCODED_PROMPT = 'Compare the criteria: "{criteria}" and file content: "{file_content}". Give a score between 0 and 10 (decimals allowed, just the number, no explanation).'
+
 
 
 @views.route('/sessions/<int:session_id>/score', methods=['POST'])
@@ -77,14 +78,8 @@ HARDCODED_PROMPT = "machine learning tutorial"
 def score_documents(session_id):
     session = Session.query.get_or_404(session_id)
     documents = Document.query.filter_by(session_id=session_id).all()
-    prompt = HARDCODED_PROMPT
-    # Get embedding for prompt
-    prompt_embedding = genai.embed_content(
-        model="models/embedding-001",
-        content=prompt,
-        task_type="retrieval_document"
-    )["embedding"]
-    prompt_embedding = np.array(prompt_embedding)
+    criteria = session.criteria  # fallback if criteria is empty
+    print("criteria", criteria)
     for doc in documents:
         try:
             with open(doc.filepath, 'r', encoding='utf-8', errors='ignore') as f:
@@ -92,20 +87,25 @@ def score_documents(session_id):
         except Exception as e:
             file_content = ''
         if file_content:
-            doc_embedding = genai.embed_content(
-                model="models/embedding-001",
-                content=file_content,
-                task_type="retrieval_document"
-            )["embedding"]
-            doc_embedding = np.array(doc_embedding)
-            # Compute cosine similarity
-            score = float(np.dot(prompt_embedding, doc_embedding) / (np.linalg.norm(prompt_embedding) * np.linalg.norm(doc_embedding)))
-            # Normalize score to [0, 1]
-            doc.score = (score + 1) / 2
+            # Compose prompt for LLM using format string
+            prompt = HARDCODED_PROMPT.format(criteria=criteria, file_content=file_content)
+            print("file content", file_content)
+            # Call Google AI Studio LLM API (text generation, not embedding)
+            model = genai.GenerativeModel('models/gemini-1.5-flash-latest')
+            response = model.generate_content(prompt)
+            # Extract score from response
+            import re
+            score_str = response.text.strip()
+            # Match a float between 0 and 10 (inclusive), e.g. 7.5, 10, 0.7
+            match = re.search(r'\b(10(?:\.0+)?|[0-9](?:\.\d+)?)\b', score_str)
+            try:
+                doc.score = float(match.group(1))
+            except Exception:
+                doc.score = 0.0
         else:
             doc.score = 0.0
     db.session.commit()
-    flash('Documents scored with hardcoded prompt!', category='success')
+    flash('Documents scored using session criteria and LLM semantic reasoning!', category='success')
     return redirect(url_for('views.session_detail', session_id=session_id))
 
 @views.route('/sessions/<int:session_id>/delete_document/<int:doc_id>', methods=['POST'])

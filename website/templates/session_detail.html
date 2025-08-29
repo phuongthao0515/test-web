@@ -7,9 +7,15 @@
   <button type="submit">Update Criteria</button>
 </form>
 <h3>Documents</h3>
-<ul class="mb-4">
+{% if prompt %}
+<div class="alert alert-info" style="margin-bottom:20px;">
+  <strong>Prompt used for scoring:</strong><br>
+  <pre style="white-space:pre-wrap;">{{ prompt }}</pre>
+</div>
+{% endif %}
+<ul class="mb-4" style="list-style-type:none; padding:0;">
   {% for doc in documents %}
-    <li>
+    <li style="margin-bottom: 18px; padding-bottom: 8px; border-bottom: 1px solid #eee;">
       {{ doc.filename }} - Score: {{ doc.score if doc.score is not none else 'Not scored' }}
       <form method="POST" action="{{ url_for('views.delete_document', session_id=session.id, doc_id=doc.id) }}" style="display:inline;">
         <button type="submit" class="btn btn-danger btn-sm">Delete</button>

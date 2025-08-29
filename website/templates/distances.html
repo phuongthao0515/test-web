@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Session: {{ session.name }}</h2>
+<h3>Distance from Criteria to Each Document</h3>
+<table border="1">
+    <tr><th>Document</th><th>Distance to Criteria</th></tr>
+    {% for filename, dist in distances_to_criteria %}
+    <tr>
+        <td>{{ filename }}</td>
+        <td>{{ '%.4f'|format(dist) if dist is not none else 'N/A' }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<h3>Pairwise Document Distances</h3>
+<table border="1">
+    <tr><th>Document 1</th><th>Document 2</th><th>Distance</th></tr>
+    {% for (doc1, doc2), dist in pairwise_distances %}
+    <tr>
+        <td>{{ doc1 }}</td>
+        <td>{{ doc2 }}</td>
+        <td>{{ '%.4f'|format(dist) if dist is not none else 'N/A' }}</td>
+    </tr>
+    {% endfor %}
+</table>
+<a href="{{ url_for('views.session_detail', session_id=session.id) }}">Back to Session</a>
+{% endblock %}
